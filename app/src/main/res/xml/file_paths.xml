@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Temporary photos taken with the camera before they are imported -->
+    <cache-path name="camera" path="camera/" />
+    <!-- Named copies of attachments handed to other apps when sharing -->
+    <cache-path name="share" path="share/" />
+</paths>

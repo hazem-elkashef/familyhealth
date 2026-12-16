@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FamilyHealth launcher foreground: white heart holding a family of three,
+     with a soft heartbeat line on both sides. Everything sits inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Heartbeat line, left and right -->
+    <path
+        android:pathData="M21.5,55 H27.5 L29.2,50.8 L31,59 L32.2,55"
+        android:strokeColor="#FFA8CFC2"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M86.5,55 H80.5 L78.8,50.8 L77,59 L75.8,55"
+        android:strokeColor="#FFA8CFC2"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Heart -->
+    <path
+        android:fillColor="@color/icon_heart"
+        android:pathData="M54,74 C54,74 33,61.5 33,47 C33,40.5 38,36 44,36 C48.5,36 52,38.5 54,42 C56,38.5 59.5,36 64,36 C70,36 75,40.5 75,47 C75,61.5 54,74 54,74 Z" />
+
+    <!-- Family, clipped to the heart -->
+    <group>
+        <clip-path android:pathData="M54,74 C54,74 33,61.5 33,47 C33,40.5 38,36 44,36 C48.5,36 52,38.5 54,42 C56,38.5 59.5,36 64,36 C70,36 75,40.5 75,47 C75,61.5 54,74 54,74 Z" />
+
+        <!-- Parent (sage), behind -->
+        <path
+            android:fillColor="@color/icon_sage"
+            android:pathData="M62,40.2 A4.8,4.8 0 1,1 62,49.8 A4.8,4.8 0 1,1 62,40.2 Z" />
+        <path
+            android:fillColor="@color/icon_sage"
+            android:pathData="M52.5,76 L52.5,59.5 C52.5,54.8 56.5,51.8 62,51.8 C67.5,51.8 71.5,54.8 71.5,59.5 L71.5,76 Z" />
+
+        <!-- Parent (navy) -->
+        <path
+            android:fillColor="@color/icon_navy"
+            android:pathData="M46,41.4 A4.6,4.6 0 1,1 46,50.6 A4.6,4.6 0 1,1 46,41.4 Z" />
+        <path
+            android:fillColor="@color/icon_navy"
+            android:pathData="M36.5,76 L36.5,60 C36.5,55.5 40.5,52.5 46,52.5 C51.5,52.5 55.5,55.5 55.5,60 L55.5,76 Z" />
+
+        <!-- Child (teal) in front, with a light outline to separate it -->
+        <path
+            android:fillColor="#FF0E7490"
+            android:strokeColor="@color/icon_heart"
+            android:strokeWidth="1.2"
+            android:pathData="M54,51.4 A3.6,3.6 0 1,1 54,58.6 A3.6,3.6 0 1,1 54,51.4 Z" />
+        <path
+            android:fillColor="#FF0E7490"
+            android:strokeColor="@color/icon_heart"
+            android:strokeWidth="1.2"
+            android:pathData="M47.5,76 L47.5,64.5 C47.5,61.5 50.2,59.6 54,59.6 C57.8,59.6 60.5,61.5 60.5,64.5 L60.5,76 Z" />
+    </group>
+</vector>
