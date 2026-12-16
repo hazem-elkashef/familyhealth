@@ -6,14 +6,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hazem.familyhealth.data.family.FamilyMember
@@ -69,7 +70,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenBackup: () -> Unit,
     onAddMember: () -> Unit,
-    onOpenMember: (Long) -> Unit,
+    @Suppress("UNUSED_PARAMETER") onOpenMember: (Long) -> Unit,
     onOpenRecord: (Long) -> Unit,
 ) {
     val app = appContainer()
@@ -79,161 +80,151 @@ fun HomeScreen(
     val lookups = rememberLookups()
     val members by app.familyRepository.members.collectAsStateWithLifecycle<List<FamilyMember>?>(initialValue = null)
     var filter by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Tapping a member filters the list below; it never opens the profile (that lives in the family tab).
+    var memberFilter by rememberSaveable { mutableStateOf<Long?>(null) }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-        item {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        AppLogo(size = 34.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
-                    }
-                },
-                actions = {
-                    // Backup status cloud: tap = back up now (or pick the backup folder the first time)
-                    val backup by app.backupSettings.status.collectAsStateWithLifecycle()
-                    val backupAction = rememberBackupAction(onNeedsPassword = onOpenBackup)
-                    IconButton(onClick = backupAction) { BackupCloudIcon(backup.state) }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.action_settings))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+    // The top of this screen (app bar, members, section title and category chips) stays put;
+    // only the records list below scrolls, so the records get the rest of the height.
+    Column(Modifier.fillMaxSize()) {
+        TopAppBar(
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppLogo(size = 34.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+                }
+            },
+            actions = {
+                // Backup status cloud: tap = back up now (or pick the backup folder the first time)
+                val backup by app.backupSettings.status.collectAsStateWithLifecycle()
+                val backupAction = rememberBackupAction(onNeedsPassword = onOpenBackup)
+                IconButton(onClick = backupAction) { BackupCloudIcon(backup.state) }
+                IconButton(onClick = onOpenSettings) {
+                    Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.action_settings))
+                }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+        )
+
+        SectionHeader(
+            title = stringResource(R.string.home_family_section),
+            actionLabel = stringResource(R.string.home_add_member),
+            actionIcon = Icons.Outlined.PersonAddAlt,
+            onAction = onAddMember,
+            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 2.dp),
+        )
+        when {
+            members == null -> Spacer(Modifier.height(96.dp))
+            members.orEmpty().isEmpty() -> AppCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                EmptyState(
+                    icon = Icons.Outlined.FamilyRestroom,
+                    title = stringResource(R.string.home_no_members_title),
+                    body = stringResource(R.string.home_no_members_body),
+                    actionLabel = stringResource(R.string.home_add_member),
+                    actionIcon = Icons.Outlined.PersonAddAlt,
+                    onAction = onAddMember,
+                )
+            }
+            else -> MembersCarousel(
+                members = members.orEmpty(),
+                selectedId = memberFilter,
+                onToggle = { id -> memberFilter = if (memberFilter == id) null else id },
             )
         }
 
-        // Family members
-        item {
-            SectionHeader(
-                title = stringResource(R.string.home_family_section),
-                actionLabel = stringResource(R.string.home_add_member),
-                actionIcon = Icons.Outlined.PersonAddAlt,
-                onAction = onAddMember,
-                modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp),
-            )
+        SectionHeader(
+            title = stringResource(R.string.home_recent_section),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 2.dp),
+        )
+        CategoryChips(categories = categories, selectedId = filter, onSelected = { filter = it })
+        Spacer(Modifier.height(4.dp))
+
+        val rows = recent?.filter {
+            (memberFilter == null || it.memberId == memberFilter) && (filter == null || it.categoryId == filter)
         }
-        item {
-            val list = members
-            when {
-                list == null -> Spacer(Modifier.height(96.dp))
-                list.isEmpty() -> AppCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                    EmptyState(
-                        icon = Icons.Outlined.FamilyRestroom,
-                        title = stringResource(R.string.home_no_members_title),
-                        body = stringResource(R.string.home_no_members_body),
-                        actionLabel = stringResource(R.string.home_add_member),
-                        actionIcon = Icons.Outlined.PersonAddAlt,
-                        onAction = onAddMember,
+        when {
+            rows == null -> Spacer(Modifier.weight(1f))
+            rows.isEmpty() -> EmptyState(
+                icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                title = stringResource(R.string.home_no_records_title),
+                body = stringResource(R.string.home_no_records_body),
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            else -> LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(bottom = 24.dp),
+            ) {
+                items(rows, key = { "r-${it.id}" }) { row ->
+                    RecordCard(
+                        row = row,
+                        lookups = lookups,
+                        onClick = { onOpenRecord(row.id) },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp),
                     )
                 }
-                else -> MembersCarousel(list, onOpenMember, onAddMember)
-            }
-        }
-
-        // Category filter + recent records
-        item {
-            SectionHeader(
-                title = stringResource(R.string.home_recent_section),
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 8.dp),
-            )
-        }
-        item {
-            CategoryChips(categories = categories, selectedId = filter, onSelected = { filter = it })
-        }
-        val rows = recent?.filter { filter == null || it.categoryId == filter }
-        when {
-            rows == null -> Unit
-            rows.isEmpty() -> item {
-                EmptyState(
-                    icon = Icons.AutoMirrored.Outlined.ReceiptLong,
-                    title = stringResource(R.string.home_no_records_title),
-                    body = stringResource(R.string.home_no_records_body),
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-            else -> items(rows, key = { "r-${it.id}" }) { row ->
-                RecordCard(
-                    row = row,
-                    lookups = lookups,
-                    onClick = { onOpenRecord(row.id) },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp),
-                )
             }
         }
     }
 }
 
-/** Horizontal strip of family members: photo, first name and relation. */
+/**
+ * Horizontal strip of family members: photo, first name and relation.
+ * Tapping one filters the records below and marks it with a ring; tapping it again clears the filter.
+ * The five circles are sized to share the row width, so five always fit whatever the screen width;
+ * with more than five the strip scrolls sideways and the circles keep their size.
+ */
 @Composable
 private fun MembersCarousel(
     members: List<FamilyMember>,
-    onOpenMember: (Long) -> Unit,
-    onAddMember: () -> Unit,
+    selectedId: Long?,
+    onToggle: (Long) -> Unit,
 ) {
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        items(members, key = { it.id }) { member ->
-            Column(
-                modifier = Modifier
-                    .width(84.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .clickable { onOpenMember(member.id) }
-                    .padding(vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(
-                    Modifier
-                        .border(2.dp, MaterialTheme.colorScheme.secondary, CircleShape)
-                        .padding(3.dp),
+    BoxWithConstraints {
+        // 5 cells + 4 gaps + side padding must fit the width; never shrink below a readable size.
+        val cell = ((maxWidth - 20.dp - 16.dp) / 5f).coerceIn(56.dp, 84.dp)
+        val avatar = (cell - 18.dp).coerceIn(40.dp, 62.dp)
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            items(members, key = { it.id }) { member ->
+                val selected = member.id == selectedId
+                Column(
+                    modifier = Modifier
+                        .width(cell)
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable { onToggle(member.id) }
+                        .padding(vertical = 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    MemberAvatar(member.photoFileName, member.relationType, size = 62.dp)
+                    Box(
+                        Modifier
+                            .border(
+                                width = if (selected) 3.dp else 2.dp,
+                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
+                                shape = CircleShape,
+                            )
+                            .padding(3.dp),
+                    ) {
+                        MemberAvatar(member.photoFileName, member.relationType, size = avatar)
+                    }
+                    Text(
+                        member.firstName,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (selected) FontWeight.Bold else null,
+                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    Text(
+                        relationLabel(member),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                Text(
-                    member.firstName,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-                Text(
-                    relationLabel(member),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        item(key = "add") {
-            Column(
-                modifier = Modifier
-                    .width(84.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .clickable(onClick = onAddMember)
-                    .padding(vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(
-                    Modifier
-                        .size(68.dp)
-                        .border(2.dp, MaterialTheme.colorScheme.outline, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
-                }
-                Text(
-                    stringResource(R.string.action_add),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
             }
         }
     }

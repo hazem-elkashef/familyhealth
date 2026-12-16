@@ -60,7 +60,8 @@ class FamilyHealthApp : Application() {
         }
         // Weekly automatic backup to the user's chosen folder; a backup cut off by the app being killed isn't "running"
         if (backupSettings.state == com.hazem.familyhealth.data.backup.BackupState.RUNNING) backupSettings.state = null
-        backupManager.applySchedule()
+        // Scheduling must never take the app down at startup; the weekly job is re-armed next launch.
+        runCatching { backupManager.applySchedule() }
         // Debug builds only: a fictional family for filming the app (no-op in release)
         DemoSeed.seedIfEmpty(this)
     }
