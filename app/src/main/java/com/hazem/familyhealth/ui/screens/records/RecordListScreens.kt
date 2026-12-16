@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -153,12 +154,14 @@ private fun RecordList(
     header: @Composable () -> Unit,
     showMember: Boolean,
 ) {
+    // The header (member filter chips) stays fixed; only the records scroll.
+    Column(modifier = modifier) {
+    header()
     LazyColumn(
-        modifier = modifier,
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item { header() }
         when {
             rows == null -> item { Spacer(Modifier.height(1.dp)) }
             rows.isEmpty() -> item {
@@ -178,5 +181,6 @@ private fun RecordList(
                 )
             }
         }
+    }
     }
 }

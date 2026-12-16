@@ -102,11 +102,13 @@ fun FamilyScreen(
                     modifier = Modifier.padding(top = 40.dp),
                 )
             }
-            else -> LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                item { AddMemberButton(onAddMember, Modifier.padding(horizontal = 0.dp)) }
+            else -> Column(Modifier.fillMaxSize()) {
+                // Stays put while the member cards scroll under it.
+                AddMemberButton(onAddMember, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp))
+                LazyColumn(
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                 itemsIndexed(list, key = { _, m -> m.id }) { index, member ->
                     MemberCard(
                         member = member,
@@ -120,6 +122,7 @@ fun FamilyScreen(
                         onMove = { vm.move(member, it) },
                         modifier = Modifier.animateItem(),
                     )
+                }
                 }
             }
         }
