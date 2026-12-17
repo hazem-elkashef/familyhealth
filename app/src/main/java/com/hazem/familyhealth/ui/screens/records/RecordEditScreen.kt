@@ -236,7 +236,12 @@ fun RecordEditScreen(
                 ) {
                     vm.formError?.let { key ->
                         Text(
-                            text = stringResource(visitErrorRes(key)),
+                            text = stringResource(
+                                when (key) {
+                                    "contact_no_permission" -> R.string.contact_no_permission
+                                    else -> R.string.contact_read_failed
+                                },
+                            ),
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier
@@ -592,13 +597,3 @@ private fun SourceOption(icon: ImageVector, text: String, onClick: () -> Unit) {
     )
 }
 
-/** مفتاح رسالة التحقق ← معرّف النص المترجم. */
-private fun visitErrorRes(key: String): Int = when (key) {
-    "visit_need_doctor_name" -> R.string.visit_need_doctor_name
-    "visit_need_doctor_phone" -> R.string.visit_need_doctor_phone
-    "visit_need_hospital_name" -> R.string.visit_need_hospital_name
-    "visit_need_hospital_phone" -> R.string.visit_need_hospital_phone
-    "contact_read_failed" -> R.string.contact_read_failed
-    "contact_no_permission" -> R.string.contact_no_permission
-    else -> R.string.visit_need_place
-}

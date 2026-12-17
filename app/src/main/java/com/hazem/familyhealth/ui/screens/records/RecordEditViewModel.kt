@@ -58,8 +58,9 @@ class RecordEditViewModel(
         private set
     var importError by mutableStateOf(false)
 
-    /** رسالة تحقق واحدة تظهر فوق زر الحفظ، وتُمسح أول ما المستخدم يصلح الحقل. */
+    /** رسالة عامة (زي فشل قراءة جهة اتصال) تظهر فوق زر الحفظ. */
     var formError by mutableStateOf<String?>(null)
+
 
     var category by mutableStateOf<Category?>(null)
         private set
@@ -152,33 +153,10 @@ class RecordEditViewModel(
         if (tag.isNotEmpty() && tags.none { it.equals(tag, ignoreCase = true) }) tags += tag
     }
 
-    /**
-     * «مكان الكشف»: الاسم والرقم لازم يروحوا مع بعض.
-     * - اسم دكتور من غير رقم (أو العكس) خطأ.
-     * - اسم مستشفى من غير رقم (أو العكس) خطأ.
-     * - ولازم مكان واحد كامل على الأقل: دكتور باسمه ورقمه، أو مستشفى باسمها ورقمها.
-     * بيرجع مفتاح رسالة (مش نص جاهز) عشان الشاشة تترجمه.
-     */
-    private fun validateVisitPlace(): String? {
-        val cat = category ?: return null
-        if (cat.builtInKey != DefaultCategories.VISIT) return null
-        fun v(k: String) = values[k]?.trim().orEmpty()
-        val docName = v(FieldKeys.DOCTOR_NAME); val docPhone = Phones.split(v(FieldKeys.DOCTOR_PHONE)).joinToString("")
-        val hosName = v(FieldKeys.HOSPITAL); val hosPhone = Phones.split(v(FieldKeys.HOSPITAL_PHONE)).joinToString("")
-        if (docName.isNotEmpty() && docPhone.isEmpty()) return "visit_need_doctor_phone"
-        if (docPhone.isNotEmpty() && docName.isEmpty()) return "visit_need_doctor_name"
-        if (hosName.isNotEmpty() && hosPhone.isEmpty()) return "visit_need_hospital_phone"
-        if (hosPhone.isNotEmpty() && hosName.isEmpty()) return "visit_need_hospital_name"
-        if (docName.isEmpty() && hosName.isEmpty()) return "visit_need_place"
-        return null
-    }
-
     fun save(onSaved: (Long) -> Unit) {
         val cat = category ?: return
         val m = member ?: return
         if (saving || importing > 0) return
-        val problem = validateVisitPlace()
-        if (problem != null) { formError = problem; return }
         formError = null
         saving = true
         viewModelScope.launch {
