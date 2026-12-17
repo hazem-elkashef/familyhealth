@@ -46,6 +46,25 @@ class RecordsRepository(
         }
     }
 
+    /**
+     * Adds any built-in field that an existing built-in category is missing, keeping every field the
+     * user already has (and its order) untouched. Runs on every start; a no-op once nothing is missing.
+     */
+    suspend fun ensureBuiltInFields() = seedLock.withLock {
+        db.withTransaction {
+            DefaultCategories.fields.forEach { (key, specs) ->
+                val category = categoryDao.getBuiltIn(key) ?: return@forEach
+                val current = categoryDao.getFields(category.id)
+                val have = current.map { it.key }.toSet()
+                val missing = specs.filter { it.key !in have }
+                if (missing.isNotEmpty()) {
+                    val start = (current.maxOfOrNull { it.sortOrder } ?: -1) + 1
+                    categoryDao.insertFields(missing.toFields(category.id, builtIn = true, startOrder = start))
+                }
+            }
+        }
+    }
+
     suspend fun addCategory(name: String, iconKey: String, color: Long): Long = db.withTransaction {
         val id = categoryDao.insert(Category(name = name.trim(), iconKey = iconKey, color = color, sortOrder = categoryDao.nextSortOrder()))
         categoryDao.insertFields(DefaultCategories.customDefaults.toFields(id, builtIn = false))
@@ -143,13 +162,13 @@ class RecordsRepository(
     /** File names of every attachment of a member (deleted together with the member). */
     suspend fun memberFiles(memberId: Long): List<String> = recordDao.attachmentFilesForMember(memberId)
 
-    private fun List<FieldSpec>.toFields(categoryId: Long, builtIn: Boolean) = mapIndexed { i, spec ->
+    private fun List<FieldSpec>.toFields(categoryId: Long, builtIn: Boolean, startOrder: Int = 0) = mapIndexed { i, spec ->
         CategoryField(
             categoryId = categoryId,
             key = spec.key,
             type = spec.type,
             isBuiltIn = builtIn,
-            sortOrder = i,
+            sortOrder = startOrder + i,
             options = spec.options,
             contactNameKey = spec.contactNameKey,
         )

@@ -468,4 +468,14 @@
     <string name="backup_auto_note">نسخة تلقائية مرة كل أسبوع لو فيه أي تعديل، وبيتحفظ آخر نسختين في الفولدر.</string>
     <string name="backup_state_folder">اختار فولدر النسخ الاحتياطي من جديد</string>
     <string name="backup_restore_confirm_file">الملف: %1$s (%2$s). كل البيانات الموجودة حاليًا على الموبايل ده هتتبدل بالنسخة دي.</string>
+    <string name="contact_from_contacts">من جهات الاتصال</string>
+    <string name="visit_need_place">اكتب اسم الدكتور ورقمه، أو اسم المستشفى ورقمها.</string>
+    <string name="visit_need_doctor_phone">اكتب رقم تليفون الدكتور، أو امسح اسمه.</string>
+    <string name="visit_need_doctor_name">اكتب اسم الدكتور مع الرقم.</string>
+    <string name="visit_need_hospital_phone">اسم المستشفى مكتوب من غير رقم — اكتب رقم المستشفى.</string>
+    <string name="visit_need_hospital_name">رقم المستشفى مكتوب من غير اسم — اكتب اسم المستشفى.</string>
+    <string name="contact_pick_title">اختر من جهات الاتصال</string>
+    <string name="contact_search_hint">ابحث بالاسم أو الرقم</string>
+    <string name="contact_pick_empty">مفيش جهة اتصال بالاسم أو الرقم ده.</string>
+    <string name="contact_permission_denied">مفيش إذن لجهات الاتصال — اكتب الرقم بالإيد عادي.</string>
 </resources>

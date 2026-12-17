@@ -444,4 +444,14 @@
     <string name="backup_auto_note">Automatic backup once a week, only if something changed. The 2 newest backups are kept in the folder.</string>
     <string name="backup_state_folder">Choose the backup folder again</string>
     <string name="backup_restore_confirm_file">File: %1$s (%2$s). All data currently on this phone will be replaced by this backup.</string>
+    <string name="contact_from_contacts">From contacts</string>
+    <string name="visit_need_place">Enter the doctor\'s name and number, or the hospital\'s name and number.</string>
+    <string name="visit_need_doctor_phone">Add the doctor\'s phone number, or clear the name.</string>
+    <string name="visit_need_doctor_name">Add the doctor\'s name with the number.</string>
+    <string name="visit_need_hospital_phone">The hospital name has no number — add the hospital\'s phone.</string>
+    <string name="visit_need_hospital_name">The hospital number has no name — add the hospital\'s name.</string>
+    <string name="contact_pick_title">Choose from contacts</string>
+    <string name="contact_search_hint">Search by name or number</string>
+    <string name="contact_pick_empty">No contact matches that name or number.</string>
+    <string name="contact_permission_denied">No contacts permission — you can type the number instead.</string>
 </resources>

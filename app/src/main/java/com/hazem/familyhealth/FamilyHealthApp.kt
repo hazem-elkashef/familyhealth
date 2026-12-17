@@ -49,6 +49,7 @@ class FamilyHealthApp : Application() {
         // Make sure the five built-in categories exist
         appScope.launch {
             recordsRepository.ensureDefaults()
+            recordsRepository.ensureBuiltInFields()
             // Any change to the data schedules an automatic backup (if Drive is connected)
             database.invalidationTracker.addObserver(
                 object : InvalidationTracker.Observer(

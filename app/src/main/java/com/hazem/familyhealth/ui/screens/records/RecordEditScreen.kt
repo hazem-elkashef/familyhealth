@@ -62,6 +62,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.outlined.Contacts
+import androidx.compose.ui.platform.LocalContext
+import com.hazem.familyhealth.ui.util.ContactPickerReader
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -112,6 +115,7 @@ fun RecordEditScreen(
     val vm = appViewModel(key = "record-edit-$recordId-$memberId-$categoryId") {
         RecordEditViewModel(it.recordsRepository, it.familyRepository, it.attachmentStorage, recordId, memberId, categoryId)
     }
+    val context = LocalContext.current
     val allTags by vm.allTags.collectAsStateWithLifecycle()
     val category = vm.category
     val tint = category?.tint() ?: MaterialTheme.colorScheme.primary
@@ -135,6 +139,23 @@ fun RecordEditScreen(
     }
     var showSourceSheet by rememberSaveable { mutableStateOf(false) }
 
+    // خانة الرقم اللي المستخدم داس جنبها «من جهات الاتصال»
+    var pickingPhoneField by rememberSaveable { mutableStateOf<String?>(null) }
+    // منتقي النظام: بيرجّع الجهة المختارة بس، فمفيش إذن READ_CONTACTS ولا إقرار أذونات في بلاي
+    val contactLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickContact()) { uri ->
+        val key = pickingPhoneField
+        pickingPhoneField = null
+        if (uri != null && key != null) {
+            val (name, phone) = ContactPickerReader.read(context, uri)
+            if (phone != null) {
+                vm.values[key] = phone
+                // اسم الجهة يملا خانة الاسم المرتبطة لو فاضية، من غير ما يكتب فوق اسم كتبه المستخدم
+                vm.fields.firstOrNull { it.key == key }?.contactNameKey?.let { nameKey ->
+                    if (name != null && vm.values[nameKey].isNullOrBlank()) vm.values[nameKey] = name
+                }
+            }
+        }
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -165,6 +186,16 @@ fun RecordEditScreen(
         },
         bottomBar = {
             Surface(color = MaterialTheme.colorScheme.background) {
+                vm.formError?.let { key ->
+                    Text(
+                        text = stringResource(visitErrorRes(key)),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 20.dp, end = 20.dp, top = 10.dp),
+                    )
+                }
                 Button(
                     onClick = { vm.save(onSaved) },
                     enabled = !vm.loading && !vm.saving && vm.importing == 0,
@@ -220,7 +251,14 @@ fun RecordEditScreen(
                         date = vm.values[field.key]?.toLongOrNull()?.let(LocalDate::ofEpochDay),
                         onDateChange = { vm.values[field.key] = it.toEpochDay().toString() },
                     )
-                    FieldType.PHONE, FieldType.WHATSAPP -> PhoneListField(field, vm.values[field.key].orEmpty()) { vm.values[field.key] = it }
+                    FieldType.PHONE, FieldType.WHATSAPP -> PhoneListField(
+                        field = field,
+                        value = vm.values[field.key].orEmpty(),
+                        onChange = { vm.values[field.key] = it },
+                        onPickContact = if (field.contactNameKey != null) {
+                            { pickingPhoneField = field.key; contactLauncher.launch(null) }
+                        } else null,
+                    )
                     else -> TextFieldFor(field, vm.values[field.key].orEmpty()) { vm.values[field.key] = it }
                 }
                 // Pharmacy: a prescription from a visit can be linked to that visit
@@ -306,7 +344,12 @@ private fun TextFieldFor(field: CategoryField, value: String, onChange: (String)
 
 /** Several numbers in one phone field (stored one per line), with "+ Add another number". */
 @Composable
-private fun PhoneListField(field: CategoryField, value: String, onChange: (String) -> Unit) {
+private fun PhoneListField(
+    field: CategoryField,
+    value: String,
+    onChange: (String) -> Unit,
+    onPickContact: (() -> Unit)? = null,
+) {
     val lines = value.split('\n').ifEmpty { listOf("") }
     val icon = if (field.type == FieldType.WHATSAPP) Icons.AutoMirrored.Outlined.Chat else Icons.Outlined.Call
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -316,13 +359,31 @@ private fun PhoneListField(field: CategoryField, value: String, onChange: (Strin
                 onValueChange = { new -> onChange(lines.toMutableList().also { it[i] = new.replace("\n", "") }.joinToString("\n")) },
                 label = { Text(if (i == 0) field.displayLabel() else "${field.displayLabel()} (${i + 1})") },
                 leadingIcon = { Icon(icon, contentDescription = null) },
-                trailingIcon = if (lines.size > 1) {
-                    {
-                        IconButton(onClick = { onChange(lines.toMutableList().also { it.removeAt(i) }.joinToString("\n")) }) {
-                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_remove))
+                trailingIcon = when {
+                    // أول سطر: زرار جهات الاتصال (لو الخانة ليها اسم مرتبط) وزرار الحذف لو فيه أكتر من سطر
+                    i == 0 && onPickContact != null -> {
+                        {
+                            Row {
+                                IconButton(onClick = onPickContact) {
+                                    Icon(Icons.Outlined.Contacts, contentDescription = stringResource(R.string.contact_from_contacts))
+                                }
+                                if (lines.size > 1) {
+                                    IconButton(onClick = { onChange(lines.toMutableList().also { it.removeAt(i) }.joinToString("\n")) }) {
+                                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_remove))
+                                    }
+                                }
+                            }
                         }
                     }
-                } else null,
+                    lines.size > 1 -> {
+                        {
+                            IconButton(onClick = { onChange(lines.toMutableList().also { it.removeAt(i) }.joinToString("\n")) }) {
+                                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_remove))
+                            }
+                        }
+                    }
+                    else -> null
+                },
                 singleLine = true,
                 keyboardOptions = doneKeyboard(KeyboardType.Phone),
                 keyboardActions = doneActions(),
@@ -479,4 +540,13 @@ private fun SourceOption(icon: ImageVector, text: String, onClick: () -> Unit) {
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 8.dp),
     )
+}
+
+/** مفتاح رسالة التحقق ← معرّف النص المترجم. */
+private fun visitErrorRes(key: String): Int = when (key) {
+    "visit_need_doctor_name" -> R.string.visit_need_doctor_name
+    "visit_need_doctor_phone" -> R.string.visit_need_doctor_phone
+    "visit_need_hospital_name" -> R.string.visit_need_hospital_name
+    "visit_need_hospital_phone" -> R.string.visit_need_hospital_phone
+    else -> R.string.visit_need_place
 }

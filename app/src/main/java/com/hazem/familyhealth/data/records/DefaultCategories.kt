@@ -61,9 +61,11 @@ object DefaultCategories {
         VISIT to listOf(
             FieldSpec(K.VISIT_TYPE, TEXT),
             FieldSpec(K.DOCTOR_NAME, TEXT),
+            FieldSpec(K.DOCTOR_PHONE, PHONE, contactNameKey = K.DOCTOR_NAME),
+            FieldSpec(K.HOSPITAL, TEXT),
+            FieldSpec(K.HOSPITAL_PHONE, PHONE, contactNameKey = K.HOSPITAL),
             FieldSpec(K.DIAGNOSIS, MULTILINE),
             FieldSpec(K.VISIT_REASON, MULTILINE),
-            FieldSpec(K.DOCTOR_PHONE, PHONE, contactNameKey = K.DOCTOR_NAME),
             FieldSpec(K.NOTES, MULTILINE),
             FieldSpec("prescription", ATTACHMENTS),
         ),
