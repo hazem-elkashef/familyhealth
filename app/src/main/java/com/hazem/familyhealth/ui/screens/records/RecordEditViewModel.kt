@@ -184,7 +184,7 @@ class RecordEditViewModel(
         viewModelScope.launch {
             val phoneKeys = fields.filter { it.type == FieldType.PHONE || it.type == FieldType.WHATSAPP }.map { it.key }.toSet()
             val cleanValues = values
-                .mapValues { (k, v) -> if (k in phoneKeys) Phones.split(v).joinToString("\n") else v.trim() }
+                .mapValues { (k, v) -> if (k in phoneKeys) Phones.split(v).map { Phones.normalize(it) }.filter { it.isNotEmpty() }.joinToString("\n") else v.trim() }
                 .filterValues { it.isNotEmpty() }
             val fromVisit = cleanValues[FieldKeys.RX_SOURCE] == FieldKeys.RX_FROM_VISIT
             val base = original ?: MedicalRecord(memberId = m.id, categoryId = cat.id, dateEpochDay = date.toEpochDay())

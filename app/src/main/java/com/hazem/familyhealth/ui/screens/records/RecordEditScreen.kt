@@ -65,6 +65,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.ui.platform.LocalContext
 import com.hazem.familyhealth.FamilyHealthApp
+import com.hazem.familyhealth.data.directory.Phones
 import com.hazem.familyhealth.ui.util.ContactsLoader
 import com.hazem.familyhealth.ui.util.PhoneContact
 import com.hazem.familyhealth.ui.components.ContactsPickerSheet
@@ -183,7 +184,7 @@ fun RecordEditScreen(
             onPick = { picked ->
                 val key = pickingPhoneField
                 if (key != null) {
-                    vm.values[key] = picked.phone
+                    vm.values[key] = Phones.normalize(picked.phone)
                     // اسم الجهة يملا خانة الاسم المرتبطة لو فاضية، من غير ما يكتب فوق اسم كتبه المستخدم
                     vm.fields.firstOrNull { it.key == key }?.contactNameKey?.let { nameKey ->
                         if (vm.values[nameKey].isNullOrBlank()) vm.values[nameKey] = picked.name
@@ -226,31 +227,37 @@ fun RecordEditScreen(
         },
         bottomBar = {
             Surface(color = MaterialTheme.colorScheme.background) {
-                vm.formError?.let { key ->
-                    Text(
-                        text = stringResource(visitErrorRes(key)),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 20.dp, end = 20.dp, top = 10.dp),
-                    )
-                }
-                Button(
-                    onClick = { vm.save(onSaved) },
-                    enabled = !vm.loading && !vm.saving && vm.importing == 0,
-                    modifier = Modifier
+                // كل الشريط بيتحرك مع الكيبورد، والنص المساعد بيلفّ على أكتر من سطر بدل ما يتقطع
+                Column(
+                    Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .imePadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                        .height(52.dp),
-                    shape = MaterialTheme.shapes.medium,
+                        .imePadding(),
                 ) {
+                    vm.formError?.let { key ->
+                        Text(
+                            text = stringResource(visitErrorRes(key)),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 2.dp),
+                        )
+                    }
+                    Button(
+                        onClick = { vm.save(onSaved) },
+                        enabled = !vm.loading && !vm.saving && vm.importing == 0,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                            .height(52.dp),
+                        shape = MaterialTheme.shapes.medium,
+                    ) {
                     when {
                         vm.saving -> CircularProgressIndicator(Modifier.size(22.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
                         vm.importing > 0 -> Text(stringResource(R.string.attachments_processing))
                         else -> Text(stringResource(if (vm.isEditing) R.string.action_save_changes else R.string.action_save), style = MaterialTheme.typography.titleMedium)
+                        }
                     }
                 }
             }
@@ -265,7 +272,8 @@ fun RecordEditScreen(
                 .padding(padding)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // Date always comes first; defaults to today

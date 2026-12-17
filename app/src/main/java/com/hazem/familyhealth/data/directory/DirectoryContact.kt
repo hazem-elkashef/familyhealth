@@ -56,6 +56,20 @@ object Phones {
         return d
     }
 
+    /**
+     * صيغة واحدة نظيفة للرقم قبل الحفظ: أرقام فقط، و+20 أو 0020 أو 20 الدولية تتحول إلى صيغة محلية تبدأ بـ0.
+     * لا تُضاف أي مسافات ولا شرطات، ولا يُقصّ أي رقم.
+     */
+    fun normalize(number: String): String {
+        var d = number.trim().filter { it.isDigit() }
+        if (d.startsWith("00")) d = d.drop(2)
+        if (d.length == 12 && d.startsWith("20")) d = "0" + d.drop(2)
+        return d
+    }
+
+    /** عرض الرقم كما هو مخزَّن — بلا أي تنسيق أو تجميع. */
+    fun display(number: String): String = number.trim()
+
     /** Egyptian mobile numbers (010/011/012/015) are usually on WhatsApp too. */
     fun looksLikeMobile(number: String): Boolean {
         val k = key(number)
