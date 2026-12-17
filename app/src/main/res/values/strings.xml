@@ -454,4 +454,5 @@
     <string name="contact_search_hint">Search by name or number</string>
     <string name="contact_pick_empty">No contact matches that name or number.</string>
     <string name="contact_permission_denied">No contacts permission — you can type the number instead.</string>
+    <string name="contact_read_failed">Could not read the number from that contact — type it instead or pick another contact.</string>
 </resources>

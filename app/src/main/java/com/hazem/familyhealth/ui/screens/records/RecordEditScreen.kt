@@ -64,6 +64,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.ui.platform.LocalContext
+import com.hazem.familyhealth.FamilyHealthApp
 import com.hazem.familyhealth.ui.util.ContactPickerReader
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -116,6 +117,7 @@ fun RecordEditScreen(
         RecordEditViewModel(it.recordsRepository, it.familyRepository, it.attachmentStorage, recordId, memberId, categoryId)
     }
     val context = LocalContext.current
+    val app = context.applicationContext as FamilyHealthApp
     val allTags by vm.allTags.collectAsStateWithLifecycle()
     val category = vm.category
     val tint = category?.tint() ?: MaterialTheme.colorScheme.primary
@@ -126,15 +128,18 @@ fun RecordEditScreen(
     var confirmRemove by remember { mutableStateOf<FormAttachment?>(null) }
 
     val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        app.appLock.endExternalFlow()
         val uri = pendingCameraUri
         val field = targetField
         if (ok && uri != null && field != null) vm.import(field, listOf(uri))
         pendingCameraUri = null
     }
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { uris ->
+        app.appLock.endExternalFlow()
         targetField?.let { vm.import(it, uris) }
     }
     val fileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        app.appLock.endExternalFlow()
         targetField?.let { vm.import(it, uris) }
     }
     var showSourceSheet by rememberSaveable { mutableStateOf(false) }
@@ -143,16 +148,20 @@ fun RecordEditScreen(
     var pickingPhoneField by rememberSaveable { mutableStateOf<String?>(null) }
     // منتقي النظام: بيرجّع الجهة المختارة بس، فمفيش إذن READ_CONTACTS ولا إقرار أذونات في بلاي
     val contactLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickContact()) { uri ->
+        // الرجوع من المنتقي جزء من نفس الجلسة: يُنهى وضع «خارج التطبيق» قبل أي شيء
+        app.appLock.endExternalFlow()
         val key = pickingPhoneField
         pickingPhoneField = null
-        if (uri != null && key != null) {
-            val (name, phone) = ContactPickerReader.read(context, uri)
+        if (key != null) {
+            val (name, phone) = if (uri != null) ContactPickerReader.read(context, uri) else (null to null)
             if (phone != null) {
                 vm.values[key] = phone
                 // اسم الجهة يملا خانة الاسم المرتبطة لو فاضية، من غير ما يكتب فوق اسم كتبه المستخدم
                 vm.fields.firstOrNull { it.key == key }?.contactNameKey?.let { nameKey ->
                     if (name != null && vm.values[nameKey].isNullOrBlank()) vm.values[nameKey] = name
                 }
+            } else {
+                vm.formError = "contact_read_failed"
             }
         }
     }
@@ -256,7 +265,7 @@ fun RecordEditScreen(
                         value = vm.values[field.key].orEmpty(),
                         onChange = { vm.values[field.key] = it },
                         onPickContact = if (field.contactNameKey != null) {
-                            { pickingPhoneField = field.key; contactLauncher.launch(null) }
+                            { pickingPhoneField = field.key; app.appLock.beginExternalFlow(); contactLauncher.launch(null) }
                         } else null,
                     )
                     else -> TextFieldFor(field, vm.values[field.key].orEmpty()) { vm.values[field.key] = it }
@@ -297,14 +306,16 @@ fun RecordEditScreen(
                 showSourceSheet = false
                 val uri = vm.newCameraUri()
                 pendingCameraUri = uri
-                try { cameraLauncher.launch(uri) } catch (_: ActivityNotFoundException) { vm.importError = true }
+                try { app.appLock.beginExternalFlow(); cameraLauncher.launch(uri) } catch (_: ActivityNotFoundException) { app.appLock.endExternalFlow(); vm.importError = true }
             },
             onGallery = {
                 showSourceSheet = false
+                app.appLock.beginExternalFlow()
                 galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             },
             onFile = {
                 showSourceSheet = false
+                app.appLock.beginExternalFlow()
                 fileLauncher.launch(arrayOf("application/pdf", "image/*"))
             },
             onDismiss = { showSourceSheet = false },
@@ -548,5 +559,6 @@ private fun visitErrorRes(key: String): Int = when (key) {
     "visit_need_doctor_phone" -> R.string.visit_need_doctor_phone
     "visit_need_hospital_name" -> R.string.visit_need_hospital_name
     "visit_need_hospital_phone" -> R.string.visit_need_hospital_phone
+    "contact_read_failed" -> R.string.contact_read_failed
     else -> R.string.visit_need_place
 }

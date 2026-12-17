@@ -51,6 +51,12 @@ class AppLock(private val context: Context) {
     private var stoppedAt: Long? = null
     private var userLeft = false
 
+    /**
+     * عدد عمليات «اختيار من خارج التطبيق» الشغالة (منتقي جهات الاتصال، الكاميرا، المعرض، الملفات).
+     * وهي شغالة مينفعش القفل يتفعّل لما نرجع، لأن الرجوع ده جزء من نفس الجلسة مش خروج من التطبيق.
+     */
+    private var externalFlow = 0
+
     // ---------------- settings ----------------
 
     val isPinSet: Boolean get() = prefs.contains(KEY_HASH)
@@ -133,7 +139,21 @@ class AppLock(private val context: Context) {
 
     // ---------------- auto-lock (called by MainActivity) ----------------
 
+    fun beginExternalFlow() {
+        externalFlow++
+    }
+
+    fun endExternalFlow() {
+        externalFlow = (externalFlow - 1).coerceAtLeast(0)
+        if (externalFlow == 0) {
+            // الرجوع من الاختيار نفسه ما يحسبش خروجًا من التطبيق
+            stoppedAt = null
+            userLeft = false
+        }
+    }
+
     fun onUserLeaveHint() {
+        if (externalFlow > 0) return
         userLeft = true
         // Lock right away so the Recents preview already shows the lock screen
         if (isPinSet && autoLock == AutoLock.IMMEDIATELY) _locked.value = true
@@ -151,6 +171,7 @@ class AppLock(private val context: Context) {
     }
 
     fun onStart() {
+        if (externalFlow > 0) { stoppedAt = null; userLeft = false; return }
         val since = stoppedAt ?: return
         val away = SystemClock.elapsedRealtime() - since
         val limit = if (userLeft) autoLock.millis else maxOf(autoLock.millis, EXTERNAL_GRACE_MS)
