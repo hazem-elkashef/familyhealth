@@ -65,7 +65,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.ui.platform.LocalContext
 import com.hazem.familyhealth.FamilyHealthApp
-import com.hazem.familyhealth.ui.util.ContactPickerReader
+import com.hazem.familyhealth.ui.util.ContactsLoader
+import com.hazem.familyhealth.ui.util.PhoneContact
+import com.hazem.familyhealth.ui.components.ContactsPickerSheet
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -146,25 +151,51 @@ fun RecordEditScreen(
 
     // خانة الرقم اللي المستخدم داس جنبها «من جهات الاتصال»
     var pickingPhoneField by rememberSaveable { mutableStateOf<String?>(null) }
-    // منتقي النظام: بيرجّع الجهة المختارة بس، فمفيش إذن READ_CONTACTS ولا إقرار أذونات في بلاي
-    val contactLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickContact()) { uri ->
-        // الرجوع من المنتقي جزء من نفس الجلسة: يُنهى وضع «خارج التطبيق» قبل أي شيء
+    var contacts by remember { mutableStateOf<List<PhoneContact>>(emptyList()) }
+    var showContactsSheet by remember { mutableStateOf(false) }
+    val contactsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         app.appLock.endExternalFlow()
-        val key = pickingPhoneField
-        pickingPhoneField = null
-        if (key != null) {
-            val (name, phone) = if (uri != null) ContactPickerReader.read(context, uri) else (null to null)
-            if (phone != null) {
-                vm.values[key] = phone
-                // اسم الجهة يملا خانة الاسم المرتبطة لو فاضية، من غير ما يكتب فوق اسم كتبه المستخدم
-                vm.fields.firstOrNull { it.key == key }?.contactNameKey?.let { nameKey ->
-                    if (name != null && vm.values[nameKey].isNullOrBlank()) vm.values[nameKey] = name
-                }
-            } else {
-                vm.formError = "contact_read_failed"
-            }
+        if (granted) {
+            contacts = ContactsLoader.load(context)
+            showContactsSheet = true
+        } else {
+            // مرفوض: التطبيق يكمل عادي والرقم يُكتب بالإيد
+            vm.formError = "contact_no_permission"
+            pickingPhoneField = null
         }
     }
+    fun pickContact(fieldKey: String) {
+        pickingPhoneField = fieldKey
+        vm.formError = null
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            contacts = ContactsLoader.load(context)
+            showContactsSheet = true
+        } else {
+            app.appLock.beginExternalFlow()
+            contactsPermission.launch(Manifest.permission.READ_CONTACTS)
+        }
+    }
+
+    if (showContactsSheet) {
+        ContactsPickerSheet(
+            contacts = contacts,
+            onPick = { picked ->
+                val key = pickingPhoneField
+                if (key != null) {
+                    vm.values[key] = picked.phone
+                    // اسم الجهة يملا خانة الاسم المرتبطة لو فاضية، من غير ما يكتب فوق اسم كتبه المستخدم
+                    vm.fields.firstOrNull { it.key == key }?.contactNameKey?.let { nameKey ->
+                        if (vm.values[nameKey].isNullOrBlank()) vm.values[nameKey] = picked.name
+                    }
+                }
+                showContactsSheet = false
+                pickingPhoneField = null
+            },
+            onDismiss = { showContactsSheet = false; pickingPhoneField = null },
+        )
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -265,7 +296,7 @@ fun RecordEditScreen(
                         value = vm.values[field.key].orEmpty(),
                         onChange = { vm.values[field.key] = it },
                         onPickContact = if (field.contactNameKey != null) {
-                            { pickingPhoneField = field.key; app.appLock.beginExternalFlow(); contactLauncher.launch(null) }
+                            { pickContact(field.key) }
                         } else null,
                     )
                     else -> TextFieldFor(field, vm.values[field.key].orEmpty()) { vm.values[field.key] = it }
@@ -560,5 +591,6 @@ private fun visitErrorRes(key: String): Int = when (key) {
     "visit_need_hospital_name" -> R.string.visit_need_hospital_name
     "visit_need_hospital_phone" -> R.string.visit_need_hospital_phone
     "contact_read_failed" -> R.string.contact_read_failed
+    "contact_no_permission" -> R.string.contact_no_permission
     else -> R.string.visit_need_place
 }

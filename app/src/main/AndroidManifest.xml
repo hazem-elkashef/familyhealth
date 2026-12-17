@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- جهات الاتصال: تُقرأ فقط بعد ما المستخدم يدوس «من جهات الاتصال» ويمنح الإذن بنفسه -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+
     <!-- Google Drive backup -->
 
     <application

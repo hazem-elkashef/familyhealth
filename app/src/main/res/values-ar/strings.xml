@@ -474,9 +474,10 @@
     <string name="visit_need_doctor_name">اكتب اسم الدكتور مع الرقم.</string>
     <string name="visit_need_hospital_phone">اسم المستشفى مكتوب من غير رقم — اكتب رقم المستشفى.</string>
     <string name="visit_need_hospital_name">رقم المستشفى مكتوب من غير اسم — اكتب اسم المستشفى.</string>
+    <string name="contact_read_failed">تعذّر قراءة الرقم من جهة الاتصال — اكتبه بالإيد أو جرّب جهة أخرى.</string>
+    <string name="contact_pick_empty">مفيش رقم مختار — اختر جهة من القايمة، أو اكتب الرقم بالإيد.</string>
+    <string name="contact_no_permission">جهازك لا يسمح بقراءة الرقم من جهات الاتصال — اكتبه بالإيد.</string>
+    <string name="contact_no_app">مفيش تطبيق جهات اتصال على الجهاز — اكتب الرقم بالإيد.</string>
     <string name="contact_pick_title">اختر من جهات الاتصال</string>
     <string name="contact_search_hint">ابحث بالاسم أو الرقم</string>
-    <string name="contact_pick_empty">مفيش جهة اتصال بالاسم أو الرقم ده.</string>
-    <string name="contact_permission_denied">مفيش إذن لجهات الاتصال — اكتب الرقم بالإيد عادي.</string>
-    <string name="contact_read_failed">تعذّر قراءة الرقم من جهة الاتصال — اكتبه بالإيد أو جرّب جهة أخرى.</string>
 </resources>
